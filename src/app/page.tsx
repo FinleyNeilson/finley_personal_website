@@ -3,12 +3,13 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 leading-relaxed text-fg1">
+      <div className="text-fg1 flex flex-col gap-4 leading-relaxed">
         <p>
-          I&#39;m a software developer currently doing an internship at 
-          Valocity. I love problem solving, especially when the solution can
-          be useful for other people. I recentl completed honours dissertation
-          with first class honors on{" "} <Link href="/projects">GeoScratch</Link>,  
+          I&#39;m a software developer currently doing an internship at
+          Valocity. I love problem solving, especially when the solution can be
+          useful for other people. I recently completed my honours dissertation
+          on <Link href="/projects">GeoScratch</Link>, graduating with First
+          Class Honours.
         </p>
         <p>
           Outside of work, I&#39;m usually running or lifting weights, watching{" "}
@@ -32,14 +33,14 @@ export default function HomePage() {
           listen to a lot of music.
         </p>
         <p>
-          Check out my{" "}
-          <Link href="/projects">projects</Link>,{" "}
+          Check out my <Link href="/projects">projects</Link>,{" "}
           <Link href="/blog">read my blog</Link>, or take a look at my{" "}
           <a href="/cv.pdf" target="_blank" rel="noopener noreferrer">
             CV
-          </a>.
+          </a>
+          .
         </p>
       </div>
-    </div >
+    </div>
   );
 }
