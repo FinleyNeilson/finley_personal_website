@@ -1,0 +1,181 @@
+---
+title: "Building Miise, a Recipe App You Actually Cook From"
+date: "2026-11-29"
+---
+
+[Miise](https://miise.site) is a recipe app my team, Friend or Food, built
+for COMPSCI 734 (Mobile, Web and Enterprise Computing) at the University of
+Auckland. You collect recipes on the web, cook them on your phone one step at
+a time with your hands off the screen, then post a photo of what you made for
+your friends to see.
+
+<img
+  src="/blog/miise-hero.png"
+  alt="The Miise wordmark next to a phone showing the home screen, with shelves of popular recipes, popular lists and just added"
+  className="wide-image"
+/>
+
+## Two moments, two apps
+
+Every recipe app is a list of recipes. What we kept coming back to was that a
+home cook uses a recipe in two very different moments. The first is at a desk
+or on the couch: finding a recipe, saving it, fixing it up, writing down the
+dish they know by heart. Their hands are on a keyboard and their attention is
+on the screen. The second is at the stove. Their hands are wet, floury or
+holding a pan, the phone is propped against the kettle, and the screen only
+gets glances. What gets in the way there is scrolling to find your place, a
+screen that locks, and unlocking it with messy hands to check a timer.
+
+So Miise is two apps on one library. The React web app is where you collect
+and write, because writing a recipe is typing, and typing is the thing a phone
+is worst at. The Flutter phone app is where you cook: one step at a time, a
+timer on each step that keeps counting on the lock screen, a screen that stays
+awake, and a camera for the finished dish. Both talk to the same GraphQL API,
+so a recipe you fix on your laptop is the one you cook from on your phone.
+
+<img
+  src="/blog/miise-web-home.jpg"
+  alt="The Miise web app home page, with shelves of popular recipes and popular lists"
+  className="wide-image"
+/>
+
+## Designing for a kitchen
+
+Our first design was orange and leaned into gamification, with big chunky
+recipe cards and a pixel-art font. It looked fun in a prototype and wrong in a
+kitchen. A bright kitchen with a phone a metre away wants a quiet screen you
+can read at a glance, not a loud one competing with the food.
+
+The feedback that turned it around was to treat Miise as a modern recipe book
+with a few game-like touches, rather than a game about recipes, and to borrow
+from recipe books the way Letterboxd[^1] borrows from cinema. Letterboxd
+feels like it belongs to film: posters, a diary of what you watched, reviews
+that read like a film club. We went looking for what the equivalent is for
+cooking, and used physical recipe books as references for typography,
+spacing and tone.
+
+<img
+  src="/blog/miise-design-evolution.png"
+  alt="Three versions of the Miise home screen: clunky recipe cards, then smaller cards with more sections, then a clean final design focused on the recipes"
+  className="wide-image"
+/>
+
+The final design settled on a few rules. A warm off-white background with dark
+grey text, and a serif for headings over a sans for everything else. Hairline
+rules and small corner radii instead of shadows. Colour is rationed: gold
+appears on the logo, a running timer, the focus ring and one main action per
+screen, and never on large areas. Food photography is the only loud thing on
+screen, and it is never tinted or dimmed.
+
+Layout follows what each screen is for. Home is somewhere you scan with
+intent, so it uses dense list cards with the photo on the left. The feed is
+somewhere you linger on a friend's dinner, so it uses large, image-led cards
+like a social app. The ratings came straight out of the Letterboxd idea: stars
+have nothing to do with cooking (unless you're Michelin), so the phone uses a
+knife and fork and the web a chef's hat.
+
+<img
+  src="/blog/miise-web-recipe.jpg"
+  alt="A recipe page on the Miise web app showing prep and cook time, servings, difficulty, ingredients and numbered method steps"
+  className="wide-image"
+/>
+
+## Turning any recipe page into a recipe
+
+Recipe websites are written for readers, not for cooks. Take the meatloaf
+recipe on RecipeTin Eats[^2], one of the pages we tested the importer
+against, and a good recipe site by most standards. Once the scripts and
+styling are stripped out, the page is about 2,900 words. The ingredient list
+starts roughly 1,100 words in, after sections on why this meatloaf is
+juicier, the glaze, a photo walkthrough, "Tips and FAQ for the BEST
+Meatloaf!", what to serve with it and a video. The ingredients and method
+themselves come to about 300 words, followed by more meatloaf recipes, a
+section called "Life of Dozer" about the author's dog, and the comments. The
+HTML also has around 200 references to ad slots. None of that is unusual for
+the genre, and Dozer seems lovely, but it is not what you want to scroll past
+with mince on your hands.
+
+I built the import pipeline that turns a pasted link into a recipe you can
+cook from. It runs in three steps. First the backend fetches the page,
+refusing any address that points at a private or internal network so the
+import route can't be used for server-side request forgery[^3] against our
+own infrastructure. Then it strips the HTML down to readable text, one line
+per thing on the page, and separately pulls out the structured recipe the
+site published as JSON-LD using the schema.org Recipe type[^4], if it
+published one. Most big recipe sites do, because it is what puts the rating
+and cook time into search results. Finally both go to an LLM through the
+university's model gateway, which answers with one JSON object in exactly the
+shape our database stores.
+
+The JSON-LD is the interesting input. It is usually right and usually
+incomplete, so the model is told to prefer it where it is filled in and to
+let the page text settle anything the two disagree on.
+
+The rule the whole prompt is built around is that a wrong number is worse
+than a missing one, because the cook will follow it. If the page doesn't give
+a time, a quantity or a serving count, the answer is null. A step only gets a
+timer when it states a time: "simmer for 20 minutes" becomes 1200 seconds,
+"cook until the sauce thickens" gets nothing. The model keeps the page's own
+words for each step but splits a step that does three things into three,
+because on a phone at the stove a step should be one thing you do.
+
+Nothing the model says is trusted as is. Every field is checked against the
+type the app expects, steps are renumbered so a skipped number can't leave a
+gap on the cooking screen, and a page with no title, ingredients or steps is
+reported as having no recipe rather than handed over as an empty one. And the
+result is always a draft. On the web it opens in the full editor, where you
+fix what came through wrong before it reaches your library.
+
+<img
+  src="/blog/miise-architecture.png"
+  alt="Miise architecture: the React web app and Flutter app go through Firebase Hosting to an Express API on Cloud Run, which holds the recipe import module and talks to the university LLM gateway, Firebase Data Connect with PostgreSQL, Cloud Storage and Firebase Authentication"
+  className="wide-image"
+/>
+
+## Cooking with messy hands
+
+The phone app's answer to wet hands is hands-free cooking. With it switched
+on, the front camera watches for five hand poses: thumbs up and thumbs down
+scroll, a peace sign moves to the next step, a closed fist goes back one, and
+pointing up starts the current step's timer or marks the step done.
+
+We chose gestures over voice because a kitchen is loud. An extractor fan, a
+pan frying and a running tap all get in the way of speech, while a pose is
+silent, works with music on and needs no network. Recognition runs entirely
+on the phone, using the `hand_detection` Flutter package[^5] on top of Google's
+LiteRT runtime[^6], so no camera frame is uploaded or stored and no audio is
+ever captured.
+
+Detecting a hand turned out to be the easy part, since a library does that.
+The hard part was turning a stream of per-frame guesses into commands that
+feel deliberate. A hand resting in view of the camera is still a hand, and a
+naive version will happily skip three steps while you stir. So a pose only
+counts after it has been held for 650 milliseconds, at 75% confidence or
+more. It fires once, however long you hold it. To repeat the same command you
+relax your hand for 300 milliseconds first, while switching to a different
+command only needs the new pose. A dropped frame or a gap in processing never
+counts as letting go. That logic is plain Dart with no camera in it, which
+meant we could test it frame by frame instead of waving at a webcam.
+
+## Looking back
+
+Miise ended up as three working parts: the phone app, the web app and the API
+behind them, deployed and tested end to end. The bits I'm proudest of are the
+ones where the design came from the kitchen rather than from other apps: a
+quiet screen you can read from a metre away, an importer that would rather
+leave a gap than guess, and gestures that ignore a hand that's just resting.
+There's plenty still open, like somewhere to be during an hour in the oven and
+larger step text for cooking from further away, but it is the recipe app I'd
+actually want next to the stove.
+
+[^1]: Letterboxd, the social network for film: https://letterboxd.com
+
+[^2]: "Meatloaf recipe" on RecipeTin Eats: https://www.recipetineats.com/meatloaf-recipe/
+
+[^3]: "Server Side Request Forgery" on OWASP: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
+
+[^4]: The schema.org Recipe type: https://schema.org/Recipe
+
+[^5]: `hand_detection` on pub.dev: https://pub.dev/packages/hand_detection
+
+[^6]: LiteRT, Google's on-device runtime: https://ai.google.dev/edge/litert
