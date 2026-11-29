@@ -5,19 +5,10 @@ export default function HomePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 leading-relaxed text-fg1">
         <p>
-          I&#39;m a software developer and honours student at the University of
-          Auckland. I love problem solving, especially when the solution can
-          be useful for other people. My honours dissertation is on{" "}
-          <Link href="/projects">GeoScratch</Link>, and I&#39;m currently expanding its
-          functionality and preparing a user study for it. Outside of that, I&#39;m working on the{" "}
-          <a
-            href="https://github.com/UoaWDCC/lug"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Linux User Group WDCC project
-          </a>{" "}
-          and trying to improve on my 8.7/9 GPA for my ordinary coursework.
+          I&#39;m a software developer currently doing an internship at 
+          Valocity. I love problem solving, especially when the solution can
+          be useful for other people. I recentl completed honours dissertation
+          with first class honors on{" "} <Link href="/projects">GeoScratch</Link>,  
         </p>
         <p>
           Outside of work, I&#39;m usually running or lifting weights, watching{" "}
