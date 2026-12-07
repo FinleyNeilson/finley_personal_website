@@ -35,7 +35,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${workSans.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-bg0 font-sans text-fg1 antialiased">
-        <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-10 sm:px-12 sm:py-34">
+        <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-10 sm:px-12 sm:py-34">
           <div className="flex min-h-0 flex-1 flex-col gap-8 sm:grid sm:grid-cols-[7rem_1fr_7rem] sm:grid-rows-[auto_1fr] sm:gap-x-16 sm:gap-y-14">
             <Link
               href="/"
