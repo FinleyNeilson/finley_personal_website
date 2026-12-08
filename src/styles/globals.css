@@ -62,7 +62,11 @@
   }
 
   .blog-content img.small-image {
-    max-height: 22rem;
+    max-height: 27rem;
+  }
+
+  .blog-content img.poster-image {
+    max-height: 36rem;
   }
 
   .blog-content img.wide-image {
